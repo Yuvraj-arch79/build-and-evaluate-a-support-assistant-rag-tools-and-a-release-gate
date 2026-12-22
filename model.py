@@ -243,8 +243,25 @@ def bm25_scores(chunks, query, k1=1.5, b=0.75):
         scores.append(score)
     return scores
 
-# Step 3 - hybrid_search (not yet solved)
-# TODO: implement
+# Step 3 - hybrid_search
+def hybrid_search(chunks, vectors, query, k=3, rrf_k=60):
+   if not chunks:
+        return []
+   q=embed(query)
+   dense=[float(np.dot(q,v)) for v in vectors]
+   sparse=bm25_scores(chunks, query)
+
+   def rank(score):
+     order=sorted(range(len(score)), key=lambda i:(-score[i],i))
+     r=[0]*len(score)
+     for position,i in enumerate(order,start=1):
+          r[i]=position
+     return r
+   dense_rank=rank(dense)
+   sparse_rank=rank(sparse)
+   fused=[1/(rrf_k+dense_rank[i])+1/(rrf_k+sparse_rank[i]) for i in range(len(chunks))]
+   best=sorted(range(len(chunks)), key=lambda i:(-fused[i],i))
+   return [chunks[i] for i  in best[:k]]
 
 # Step 4 - build_prompt (not yet solved)
 # TODO: implement
