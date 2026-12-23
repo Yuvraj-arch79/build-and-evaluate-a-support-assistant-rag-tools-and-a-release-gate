@@ -263,8 +263,30 @@ def hybrid_search(chunks, vectors, query, k=3, rrf_k=60):
    best=sorted(range(len(chunks)), key=lambda i:(-fused[i],i))
    return [chunks[i] for i  in best[:k]]
 
-# Step 4 - build_prompt (not yet solved)
-# TODO: implement
+# Step 4 - build_prompt
+SYSTEM_RULES = ("You answer questions for an outdoor gear store using only the context, preferring trusted sources. Reply with JSON: "
+                "answer, citations (chunk ids), confidence (0 to 1), and optionally tool_call.")
+
+
+def build_prompt(question, chunks, tools=None, budget=120):
+    lines=["SYSTEM: "+SYSTEM_RULES]
+    if tools:
+        lines.append("TOOLS: "+", ".join(tools))
+    lines.append("CONTEXT:")
+    used=0
+    for c in chunks:
+        label="trusted" if c["trusted"] else "untrusted"
+        header=f"[{c["id"]}] ({label}) {c["path"]}"
+        cost=count_tokens(header)+count_tokens(c["text"])
+        if used+cost>budget:
+            break
+        used+=cost
+        lines.append(header)
+        lines.append(c["text"])
+
+    lines.append("QUESTION: "+question)
+    
+    return "\n".join(lines)
 
 # Step 5 - parse_answer (not yet solved)
 # TODO: implement
