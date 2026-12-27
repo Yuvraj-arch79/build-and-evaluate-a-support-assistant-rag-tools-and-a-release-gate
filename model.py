@@ -344,8 +344,14 @@ def ask(model, prompt, known_ids, max_attempts=2):
         p=prompt+"\nERRORS: " + "; ".join(errors) + "\nReply with valid JSON only."
     return  {"result": obj , "attempts": attempts, "errors": all_errors, "cost": cost}
 
-# Step 7 - cascade (not yet solved)
-# TODO: implement
+# Step 7 - cascade
+def cascade(prompt, known_ids, threshold=0.6):
+   first=ask("small", prompt, known_ids)
+   r=first["result"]
+   if r is not None and ("tool_call" in r or r["confidence"]>=threshold):
+      return {**first,"model":"small","escalated": False}
+   second=ask("large", prompt, known_ids)
+   return {**second,"model":"large","escalated": True,"cost": first["cost"]+second["cost"]}
 
 # Step 8 - permission_gate (not yet solved)
 # TODO: implement
